@@ -63,16 +63,24 @@ try {
 
     $directory = Get-Item -LiteralPath $WorkDir
     if ($directory -isnot [IO.DirectoryInfo]) { throw '-WorkDir 必须是文件系统目录。' }
-    $argsList = @(
-        'exec'
+    $argsList = @('exec')
+    if ($ResumeId) {
+        $argsList += 'resume'
+    } elseif ($isReview) {
+        $argsList += 'review'
+    }
+    $argsList += @(
         if (-not $UseUserConfig -and $env:COLLAB_CODEX_USE_USER_CONFIG -ne '1') { '--ignore-user-config' }
-        '--sandbox'; $Sandbox.ToLowerInvariant()
-        '-c'; "model_reasoning_effort=$($Effort.ToLowerInvariant())"
+        '--skip-git-repo-check'
         if (-not [string]::IsNullOrWhiteSpace($Model)) { '-m'; $Model.Trim() }
+        '-c'; "model_reasoning_effort=$($Effort.ToLowerInvariant())"
+        '-c'; 'approval_policy=never'
+        '-c'; "sandbox_mode=$($Sandbox.ToLowerInvariant())"
         if (-not [string]::IsNullOrWhiteSpace($effectiveWindowsSandbox)) { '-c'; "windows.sandbox=$($effectiveWindowsSandbox.ToLowerInvariant())" }
+        if ($Sandbox -eq 'workspace-write') { '-c'; 'sandbox_workspace_write.network_access=true' }
         if ($Ephemeral) { '--ephemeral' }
-        if ($isReview) { 'review'; $reviewTarget }
-        if ($ResumeId) { 'resume'; $ResumeId }
+        if ($isReview) { $reviewTarget }
+        if ($ResumeId) { $ResumeId }
         if ($hasPrompt) { '-' }
     )
     # A .cmd launcher passes arguments through cmd.exe before reaching Codex.
