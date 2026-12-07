@@ -1,0 +1,8 @@
+.env
+.env.*
+*.local.ps1
+*.log
+*.zip
+.codex/
+.gemini/
+auth.json
