@@ -1,11 +1,11 @@
 ﻿[CmdletBinding()]
 param(
     [string]$Prompt,
-    [string]$PromptFile,
     [string]$System = '你是资深软件工程师，负责提供独立的第二意见。聚焦需求、正确性和取舍，指出具体风险与验证方法，用简明中文回答。',
     [string]$Model = $(if ($env:COLLAB_DEEPSEEK_MODEL) { $env:COLLAB_DEEPSEEK_MODEL } else { 'deepseek-flash' }),
     [string]$BaseUrl = $(if ($env:DEEPSEEK_BASE_URL) { $env:DEEPSEEK_BASE_URL } else { 'https://api.deepseek.com' }),
-    [switch]$NoPrompt
+    [switch]$NoPrompt,
+    [string]$PromptFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -39,8 +39,11 @@ try {
         )
         stream = $false
     } | ConvertTo-Json -Depth 4 -Compress
+    $uriBuilder = [UriBuilder]::new($parsedUri)
+    $uriBuilder.Path = $uriBuilder.Path.TrimEnd('/') + '/chat/completions'
+    $requestUri = $uriBuilder.Uri.AbsoluteUri
     try {
-        $response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri ($BaseUrl.TrimEnd('/') + '/chat/completions') `
+        $response = Invoke-WebRequest -UseBasicParsing -Method Post -Uri $requestUri `
             -Headers @{ Authorization = "Bearer $key" } -ContentType 'application/json; charset=utf-8' `
             -Body ([Text.Encoding]::UTF8.GetBytes($body)) -TimeoutSec 120
     } catch {
