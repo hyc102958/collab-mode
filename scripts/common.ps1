@@ -33,23 +33,38 @@ function Resolve-CliTool {
         $env:Path
     ) -join ';'
 
-    $candidates = @(
-        if ($override) { [Environment]::ExpandEnvironmentVariables($override.Trim().Trim('"')) }
-        foreach ($entry in @($installDirectories) + ($pathEntries -split ';')) {
-            if ([string]::IsNullOrWhiteSpace($entry)) { continue }
-            $directory = [Environment]::ExpandEnvironmentVariables($entry.Trim().Trim('"'))
-            if ([string]::IsNullOrWhiteSpace($directory)) { continue }
-            foreach ($extension in '.cmd', '.exe') {
-                [IO.Path]::Combine($directory, "$Name$extension")
+    $candidates = New-Object System.Collections.Generic.List[string]
+    if (-not [string]::IsNullOrWhiteSpace($override)) {
+        $candidates.Add([Environment]::ExpandEnvironmentVariables($override.Trim().Trim('"')))
+    }
+    $invalidChars = [IO.Path]::GetInvalidPathChars()
+    foreach ($entry in @($installDirectories) + ($pathEntries -split ';')) {
+        if ([string]::IsNullOrWhiteSpace($entry)) { continue }
+        $directory = [Environment]::ExpandEnvironmentVariables($entry.Trim().Trim('"'))
+        if ([string]::IsNullOrWhiteSpace($directory) -or $directory.IndexOfAny($invalidChars) -ge 0) { continue }
+        foreach ($extension in '.cmd', '.exe') {
+            try {
+                $candidates.Add([IO.Path]::Combine($directory, "$Name$extension"))
+            } catch {
+                continue
             }
         }
-        (Get-Command -Name "$Name.cmd", "$Name.exe", $Name -CommandType Application -All -ErrorAction SilentlyContinue).Path
-    )
+    }
+    foreach ($cmd in @(Get-Command -Name "$Name.cmd", "$Name.exe", $Name -CommandType Application -All -ErrorAction SilentlyContinue)) {
+        if ($cmd.Path) { $candidates.Add($cmd.Path) }
+    }
 
     foreach ($candidate in $candidates) {
-        if ($candidate -notmatch '\.(cmd|exe)$' -or -not [IO.File]::Exists($candidate)) { continue }
+        if ([string]::IsNullOrWhiteSpace($candidate) -or $candidate.IndexOfAny($invalidChars) -ge 0) { continue }
+        if ($candidate -notmatch '\.(cmd|exe)$') { continue }
+        try {
+            if (-not [IO.File]::Exists($candidate)) { continue }
+            $fullPath = [IO.Path]::GetFullPath($candidate)
+        } catch {
+            continue
+        }
         $result.Found = $true
-        $result.Path = [IO.Path]::GetFullPath($candidate)
+        $result.Path = $fullPath
         try {
             $versionOutput = & $result.Path --version 2>$null
             if ($LASTEXITCODE -eq 0) {

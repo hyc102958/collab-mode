@@ -25,9 +25,10 @@ description: 用户说“开始协作”后，通过 Antigravity 主控、Codex 
 ## PowerShell 调用
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -Prompt $implementationPrompt
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -ResumeId $sessionId -Prompt $followUpPrompt
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\ask_deepseek.ps1" -Prompt $secondOpinionPrompt
+# 提示词含双引号或多行内容时，优先使用 -PromptFile（UTF-8 文件）避免 Windows PowerShell -File 吞引号
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -PromptFile $promptPath
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -ResumeId $sessionId -PromptFile $followUpPath
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\ask_deepseek.ps1" -PromptFile $questionPath
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -Sandbox read-only -Review -Uncommitted
 ```
 
