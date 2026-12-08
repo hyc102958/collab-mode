@@ -5,7 +5,8 @@ param(
     [string]$Model = $(if ($env:COLLAB_DEEPSEEK_MODEL) { $env:COLLAB_DEEPSEEK_MODEL } else { 'deepseek-flash' }),
     [string]$BaseUrl = $(if ($env:DEEPSEEK_BASE_URL) { $env:DEEPSEEK_BASE_URL } else { 'https://api.deepseek.com' }),
     [switch]$NoPrompt,
-    [string]$PromptFile
+    [string]$PromptFile,
+    [string]$OutFile
 )
 
 $ErrorActionPreference = 'Stop'
@@ -60,6 +61,14 @@ try {
     }
     $content = if ($completion.choices) { $completion.choices[0].message.content }
     if ([string]::IsNullOrWhiteSpace($content)) { throw 'DeepSeek 响应中没有回答内容。' }
+    if (-not [string]::IsNullOrWhiteSpace($OutFile)) {
+        $resolvedOut = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutFile)
+        $outDir = Split-Path -Path $resolvedOut -Parent
+        if (-not [string]::IsNullOrWhiteSpace($outDir)) {
+            [void][IO.Directory]::CreateDirectory($outDir)
+        }
+        [IO.File]::WriteAllText($resolvedOut, $content, [Text.UTF8Encoding]::new($false))
+    }
     Write-Output $content
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)

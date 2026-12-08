@@ -1,6 +1,6 @@
 # 三 AI 协作开发技能（collab-mode）
 
-Antigravity + Codex CLI + DeepSeek 三 AI 协同开发公开 Skill（Windows 便携版）：采用“审美与体验线（Antigravity + DeepSeek）”与“严谨与工程线（Codex CLI）”双轨分工，Antigravity 负责主控与前端交互，DeepSeek 负责审美定向、体验挑刺与方案第二意见，Codex CLI 负责核心实现、部署与全量严谨审查。
+Antigravity + Codex CLI + DeepSeek 三 AI 协同开发公开 Skill（Windows 便携版）：采用“审美与体验线（Antigravity + DeepSeek）”与“严谨与工程线（Codex CLI）”互斥分工，Antigravity 负责主控、早预览交互与随时介入调整，DeepSeek 负责直接产出中文文案/演示数据/文档及体验精修（支持 `-OutFile` 无损写盘），Codex CLI 负责核心实现、部署与全量严谨审查。
 
 ## 前置条件
 
