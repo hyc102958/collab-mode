@@ -4,10 +4,11 @@ param(
     [string]$PromptFile,
     [string]$WorkDir = (Get-Location).Path,
     [ValidateSet('low', 'medium', 'high')]
-    [string]$Effort = 'medium',
+    [string]$Effort = 'low',
     [ValidateSet('workspace-write', 'read-only')]
     [string]$Sandbox = 'workspace-write',
     [string]$Model,
+    [switch]$Fast,
     [string]$ResumeId,
     [switch]$Review,
     [switch]$Uncommitted,
@@ -74,6 +75,7 @@ try {
         '--skip-git-repo-check'
         if (-not [string]::IsNullOrWhiteSpace($Model)) { '-m'; $Model.Trim() }
         '-c'; "model_reasoning_effort=$($Effort.ToLowerInvariant())"
+        if ($Fast -or $env:COLLAB_CODEX_FAST -eq '1') { '-c'; 'service_tier=fast' }
         '-c'; 'approval_policy=never'
         '-c'; "sandbox_mode=$($Sandbox.ToLowerInvariant())"
         if (-not [string]::IsNullOrWhiteSpace($effectiveWindowsSandbox)) { '-c'; "windows.sandbox=$($effectiveWindowsSandbox.ToLowerInvariant())" }
@@ -92,7 +94,7 @@ try {
     try {
         $ErrorActionPreference = 'Continue'
         if ($hasPrompt) { $Prompt | & $codexPath @argsList }
-        else { & $codexPath @argsList }
+        else { '' | & $codexPath @argsList }
         $exitCode = $LASTEXITCODE
     } finally {
         Pop-Location

@@ -1,6 +1,6 @@
 # 三 AI 协作开发技能（collab-mode）
 
-Antigravity + Codex CLI + DeepSeek 三 AI 协同开发公开 Skill（Windows 便携版）：Antigravity 主控与前端交互，Codex CLI 负责核心实现和交付前审查，DeepSeek 提供独立第二意见。
+Antigravity + Codex CLI + DeepSeek 三 AI 协同开发公开 Skill（Windows 便携版）：采用“审美与体验线（Antigravity + DeepSeek）”与“严谨与工程线（Codex CLI）”双轨分工，Antigravity 负责主控与前端交互，DeepSeek 负责审美定向、体验挑刺与方案第二意见，Codex CLI 负责核心实现、部署与全量严谨审查。
 
 ## 前置条件
 
@@ -41,6 +41,7 @@ cd collab-mode
 | `COLLAB_AGY_PATH`、`COLLAB_CODEX_PATH` | 覆盖自动发现，填写 CLI 的 `.cmd` 或 `.exe` 路径 |
 | `COLLAB_CODEX_MODEL` | 指定 Codex 模型。优先级为 `-Model`、环境变量、`~/.codex/config.toml` 顶层 `model`、CLI 默认 |
 | `COLLAB_CODEX_USE_USER_CONFIG=1` | 加载 Codex 用户配置，等同于 `-UseUserConfig` |
+| `COLLAB_CODEX_FAST=1` | 默认开启 Codex `service_tier=fast` 2 倍速通道，等同于 `-Fast`（默认关闭，按需开启） |
 | `COLLAB_WINDOWS_SANDBOX` | 设置 Windows 沙箱实现。支持 `elevated`、`unelevated`、`mxc`，取决于 CLI 版本 |
 | `DEEPSEEK_API_KEY` | DeepSeek 密钥。优先读取当前进程，再读取用户环境变量 |
 | `COLLAB_DEEPSEEK_MODEL` | DeepSeek 模型，默认 `deepseek-flash` |

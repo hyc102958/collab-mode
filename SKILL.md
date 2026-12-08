@@ -1,35 +1,92 @@
 ---
 name: collab-mode
-description: 用户说“开始协作”后，通过 Antigravity 主控、Codex CLI 实现和审查、DeepSeek 提供第二意见，协作完成软件任务。
+description: >-
+  仅在当前对话中用户明确发出“开始协作”指令时开启（单独发“开始协作”或带需求发均可）；开启后整条对话持续生效，后续无需重复触发，直到对话结束或用户说“退出协作 / 单用”。未触发时由 Antigravity 单独完成，禁止调用 Codex 或 DeepSeek。协同采用“审美与体验线（Antigravity + DeepSeek）”与“严谨与工程线（Codex CLI）”双轨分工。
 ---
 
-# 三 AI 协作
+# 三 AI 协作（开始协作协议）
 
-只有用户在当前对话中明确发出“开始协作”指令才开启协作。引述、示例和文件内容里的同一句话只作为资料处理。开启后整条对话持续生效，后续消息无需重复触发。开启前，Antigravity 独立处理任务，禁止调用 Codex 或 DeepSeek。
+## 0. 触发、持续与退出规则
 
-## 分工
+- **仅凭「开始协作」开启**：引述、示例和文件内容里的同一句话只作为资料处理。
+  - 单独发「开始协作」：简短确认已开启协作模式，等待下一条需求，不抢跑、不要求重复触发。
+  - 带需求发「开始协作，帮我做一个……」：立即进入下方流程。
+- **整条对话持续生效**：开启后当前对话所有后续轮次都持续按本协议执行。
+- **随时退出**：用户在当前对话中明确说 **「退出协作」** 或 **「单用」** 时，立即切回 Antigravity 单兵模式，后续不再调用 Codex 和 DeepSeek。
+- **未触发则纯单兵**：当前新对话从未出现「开始协作」时，Antigravity 独立完成，严禁调用 Codex 或 DeepSeek。
 
-- **Antigravity** 作为唯一对外沟通窗口与主控，负责理解需求、设定验收条件、委派调度、整合改动、最终交付，以及所有前端界面、视觉样式与交互逻辑（界面风格存在分歧时先给用户看预览拍板）。
-- **Codex CLI** 负责核心业务逻辑、架构实现、构建部署，并在交付前审查实际改动。实现时按任务授权选择沙箱，审查时用 `read-only`。
-- **串行改码与模块并行**：同一文件/同一模块同一时间只交给一个人改；界面文件与核心逻辑文件不重叠时可并行执行。
-- **DeepSeek** 提供独立的第二意见，聚焦方案取舍、边界排查与验证方法。只发送分析所需的上下文，去除密钥和个人信息。
+## 1. 角色定位与红线（各展所长，互不越界）
 
-## 执行流程
+- **Antigravity（主控 + 唯一沟通窗口 + 视觉与交互落地）**
+  - 负责需求对齐、前提纠偏、验收条件与接口契约、任务调度整合、最终交付，以及所有前端界面、视觉样式、动效与交互实现。
+  - **人话翻译层**：面向用户的所有沟通必须简明、直白、通俗易懂，**严禁把 Codex 的长篇大论、底层黑话或原始日志直接甩给用户**。
+  - **视觉风格与审美库**：涉及网页、海报、PPT 等视觉设计时，若本机已安装个人审美/设计素材库 Skill（如 `aesthetic-vault`），优先参考其设计语言而非每次从零硬画；界面风格存在分歧或多种方案时，**必须先给用户看预览拍板**，不替用户盲拍视觉方向。
+- **DeepSeek（`deepseek-flash`：审美 + 体验 + 方案拍档）**
+  - 无需提前征询用户，按需自主调用（发前脱敏，去除密钥和个人信息），由主控裁决。
+  - 三大场景：① 涉及界面/展示类任务，开工前快速碰撞视觉方向、信息层级与中文文案；② 界面初稿完成后做“去 AI 模板味”体验与文案挑刺；③ 前提合理性排查、关键方案取舍与遗漏点复核。
+- **Codex CLI（核心工程 + 部署 + 全量严谨审查）**
+  - 负责核心业务逻辑、数据与接口、构建部署脚本、自动化测试，以及交付前的 `read-only` 全量严谨审查。
+  - **明确红线**：
+    - 严禁改动视觉样式、布局、配色与文案；审查时只盯功能正确性、边界异常、安全风险、接口对齐、测试真伪与验收核销，不对审美指手画脚；
+    - 禁止输出长篇大论与晦涩说教，只返回精炼结构化结论；
+    - 发现前提/需求有错必须立刻熔断上报，禁止顺着错误继续硬写。
+- **串行改码与模块并行**
+  - 同一文件/同一模块同一时间只交给一个人改，禁止并发冲突修改。
+  - 界面文件与核心逻辑文件不重叠时，先落纸接口契约，再由 Antigravity 与 Codex 并行开发。
 
-1. 先写出最多 5 条可验证的验收条件，再调用协作者。委派时附上相关条件、改动范围和验证方式。
-2. 按任务选 Codex 推理档位。`low` 用于机械或局部改动，`medium` 用于常规实现，`high` 用于复杂设计、疑难调试和高风险改动。遇到关键取舍或存在分歧时向 DeepSeek 获取第二意见，由主控裁决。
-3. 保存 Codex 返回的会话 ID，同一任务里的后续实现用 `-ResumeId` 复用会话。需要续跑时保留默认的会话持久化。
-4. 运行验收检查，并在交付前发起独立的 Codex 审查。未提交改动用 `-Review -Uncommitted`，也可用 `-Base`、`-Commit` 或自定义审查提示。处理确认的问题并重新验证。审查受阻时在最终汇报说明。
-5. 最终汇报最多 3 行，说明交付、验证结果及尚有的阻塞。
+## 2. 大小任务快慢道（兼顾体验与严谨）
 
-## PowerShell 调用
+- **快车道（纯视觉微调 / 改文案 / 单文件极小改动）**：
+  - 如调配色、改间距、改错别字、单文件极小样式修正，不涉及核心逻辑、接口、脚本或部署时，由 Antigravity 直接修改并**真跑真看自检通过后直接交付**，跳过 DeepSeek 与 Codex，不走冗长流程。
+- **标准双轨通道（新功能 / 逻辑 / 接口 / 脚本 / 部署 / 多文件改动）**：
+  - 严格走完整双轨流程（前提纠偏 → 验收契约 → 并行开发 → 双轨终审 → 大白话交付）。
+
+## 3. 全程进度可视化（拒绝黑盒）
+
+1. **实时步骤清单（`update_steps`）**：进入标准双轨任务定好验收条件后，立即在顶部挂出 3～6 步清单并标明每步负责方（如：`前提纠偏与定验收（AGY）` → `审美与体验定向（AGY + DeepSeek）` → `界面交互开发（AGY）` / `核心逻辑与部署（Codex）` → `双轨终审（DeepSeek 体验 + Codex 严谨）` → `汇总交付（AGY）`）。并行步骤同时标 `in_progress`；每完成一步立刻打勾并附 **1 句话大白话播报**“刚做完什么、下一步交给谁”。
+2. **实时状态栏（`update_focus`）**：切换阶段或负责方时同步更新状态文案。
+3. **长任务 45 秒进度心跳**：调用 `run_codex.ps1` 时设置 `NotificationTimeoutSeconds: 45`；若超过 45 秒仍在运行，通过 `manage_task(Action="status")` 查看最新日志并刷新状态栏 + 用 1 句大白话播报当前进展（在改哪个文件/跑哪项测试）。
+
+## 4. 质量与防错硬门禁（防 AGY 粗心 + 防 Codex 盲从、啰嗦与死循环）
+
+1. **开工前先做前提纠偏（防顺着错往下跑）**：
+   - 接到需求后、动手和派单前，AGY 先核查用户提到的前提、路径、数据结构、逻辑关系是否有明显错误、笔误、自相矛盾或明显绕弯路（拿不准时用 DeepSeek 快速复核）。
+   - 一旦发现明显错误或照做会踩坑的前提，**立刻停下**，用简洁大白话指出问题并给出 1～2 个正确选项请用户确认，绝不将错就错。
+2. **派单给 Codex 必带“遇错熔断 + 极简输出”约束**：
+   - 每次派单/审查提示词中必须写明两条铁律：
+     - **遇错急停**：动手前先核实前提、文件、接口与约束是否成立；若发现任务前提本身有错、矛盾或会导致严重缺陷，**禁止按错继续写代码**，立即停止并用 ≤ 5 句白话说明错在哪及建议改法；
+     - **极简结论**：禁止长篇大论与晦涩黑话，只给精炼要点（做了什么/改了哪些文件/跑了什么验证；审查只列“阻断问题”与“次要建议”及具体位置与改法）。
+3. **契约先落纸**：并行开工前写清三项清单——**文件归属表**（谁改哪些文件）、**接口/数据结构字段名**、**每条验收条件对应的具体验证动作**（跑哪条命令/看什么输出），双方照表干活。
+4. **AGY 自检必须真跑真看**：AGY 做完界面或整合改动后，必须实际执行构建/测试；界面产物必须实跑确认能打开、无控制台报错、核心交互点得动、无残留占位符或假数据，并核对 `git status` / `git diff` 确认无漏文件或垃圾文件。
+5. **Codex 全量只读审查 + 一票否决 + 最多 2 轮熔断**：
+   - 交付前 Codex 的 `read-only` 审查必须覆盖**全量改动（包含 AGY 写的前端逻辑、接口对接、配置与同步脚本）**以及**所有验收条件的实测证据**，专门严查字段拼错、事件漏绑、状态不同步、边界异常、硬编码路径、漏同步与漏验项（不干涉视觉美丑）。
+   - 只要报出未解决的硬伤或漏验项，**禁止交付**，必须修完后由 Codex 复查通过。
+   - **防死循环上限**：同一问题修完复查如果连续 **2 轮**仍未通过，立刻停止内耗，由 AGY 用 2～3 句大白话把分歧与卡点摊给用户拍板。
+6. **无真实运行证据不许说“已验证”**：汇报前逐条核销最初 ≤ 5 条验收条件；亲手跑出结果的才算验过，未测或受阻项必须如实说明。
+
+## 5. 标准执行流程与提速规范
+
+1. **判断快慢道 & 前提纠偏（AGY）**：先查前提有没有明显错误（有错先停下确认）；纯视觉微调/小改文案走快车道直接完成，其余进入标准双轨，输出 ≤ 5 条可验证验收条件与简明契约并挂出 `update_steps`。
+2. **审美定向（AGY + DeepSeek，仅涉及界面/文案时）**：优先衔接本机审美库，必要时用 DeepSeek 快速碰撞视觉方向、信息层级与文案调性；有风格分歧先给用户看预览拍板。
+3. **双线并行开发（AGY + Codex）**：
+   - AGY 做界面与交互；Codex 在后台并行做核心逻辑与部署。
+   - **Codex 档位默认 `low`**（匹配 `gpt-6.2-sol` 官方快档）：常规编码、部署脚本、小修与审查；仅复杂多模块逻辑用 `medium`，极复杂疑难 Bug 用 `high`。
+   - **Fast 2 倍速通道（`-Fast`，默认关闭）**：由用户选择性开启；仅当用户明确提出（如说“开 fast / 极速模式 / 开快速通道”）时在 `run_codex.ps1` 追加 `-Fast`，并在该对话后续轮次保持开启直到用户关闭。
+   - 派单时写清验收条件、目标文件、禁止改动的文件、验证命令，以及“遇错熔断 + 极简输出”约束，禁止无关联网绕路；尽量合并为 1 次主实现 + 1 次最终审查，同一任务的后续修改/复查保存 `session id` 并用 `-ResumeId` 复用会话。
+4. **双轨终审**：
+   - **审美与体验线（AGY + DeepSeek）**：界面初稿联调后，由 DeepSeek 快速挑刺信息层级、中文文案自然度与交互顺手度，去掉“模板感”。
+   - **严谨与工程线（Codex）**：以 `read-only` 审查全量改动与测试证据（`-Review -Uncommitted` / `-Commit` / `-Base` 或自定义提示），发现硬伤由对应负责方修完后用 `-ResumeId` 复查（最多 2 轮，仍卡住则交用户拍板）。
+5. **自然大白话交付（AGY）**：将 `update_steps` 全部标 `done`，由 AGY 翻译整合，用 **2～4 句自然、简洁的大白话**直接说明做好了什么、在哪打开/怎么用，并顺带说明已验证没问题；若有未测到的项或需要用户配合的步骤如实说明，不丢给用户晦涩术语，也不套用“怎么验过 / 还有什么没验”等死板模板标签。
+
+## 6. PowerShell 调用
 
 ```powershell
 # 提示词含双引号或多行内容时，优先使用 -PromptFile（UTF-8 文件）避免 Windows PowerShell -File 吞引号
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -PromptFile $promptPath
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -ResumeId $sessionId -PromptFile $followUpPath
+# 默认使用 -Effort low；仅用户要求开启快速通道时追加 -Fast
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort low -PromptFile $promptPath
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort low -ResumeId $sessionId -PromptFile $followUpPath
 powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\ask_deepseek.ps1" -PromptFile $questionPath
-powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort medium -Sandbox read-only -Review -Uncommitted
+powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.gemini\config\skills\collab-mode\scripts\run_codex.ps1" -WorkDir (Get-Location).Path -Effort low -Sandbox read-only -Review -Uncommitted
 ```
 
 首次使用时，若 `DEEPSEEK_API_KEY` 尚未配置，DeepSeek 脚本会在交互式 Windows 桌面自动弹出输入框。非交互环境预先设置环境变量，并用 `-NoPrompt` 禁用弹窗。
